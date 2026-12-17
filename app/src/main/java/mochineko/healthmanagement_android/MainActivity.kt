@@ -1,9 +1,12 @@
 package mochineko.healthmanagement_android
 
+import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -30,16 +33,39 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import androidx.room.TypeConverter
+import androidx.room3.ColumnTypeConverters
+import androidx.room3.Room
+import androidx.sqlite.driver.AndroidSQLiteDriver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import mochineko.healthmanagement_android.data.BodyData
+import mochineko.healthmanagement_android.data.BodyDataDao
 import mochineko.healthmanagement_android.ui.theme.HealthManagement_AndroidTheme
+import java.time.LocalDateTime
+import java.util.Date
 
 class MainActivity : ComponentActivity() {
 
+    @RequiresApi(Build.VERSION_CODES.O)
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        val db = Room.databaseBuilder<AppDatabase>(applicationContext, "app_database")
+                .setDriver(AndroidSQLiteDriver())
+                .build()
+        val userDao = db.bodyDao()
+        lifecycleScope.launch {
+            val users: List<BodyData> = userDao.getAll()
+            userDao.insertAll(
+                BodyData(weight = 1.0f, createdTime = LocalDateTime.now())
+            )
+            Log.d("database", users.toString());
+        }
+        
 
         setContent {
             HealthManagement_AndroidTheme(
